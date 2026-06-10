@@ -188,6 +188,7 @@ CREATE INDEX idx_items_seller_id    ON items(seller_id);
 CREATE INDEX idx_items_status       ON items(status);
 CREATE INDEX idx_items_clothing_size ON items(clothing_size);
 CREATE INDEX idx_items_category     ON items(category);
+CREATE INDEX idx_items_updated_at   ON items(updated_at DESC);
 
 -- Item photos
 CREATE TABLE item_photos (
@@ -214,8 +215,9 @@ CREATE TABLE notifications (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX idx_notifications_user_id   ON notifications(user_id);
-CREATE INDEX idx_notifications_read_at   ON notifications(read_at) WHERE read_at IS NULL;
+CREATE INDEX idx_notifications_user_id    ON notifications(user_id);
+CREATE INDEX idx_notifications_read_at    ON notifications(read_at) WHERE read_at IS NULL;
+CREATE INDEX idx_notifications_created_at ON notifications(created_at DESC);
 
 -- Feature flags
 CREATE TABLE feature_flags (
@@ -225,6 +227,13 @@ CREATE TABLE feature_flags (
 );
 
 INSERT INTO feature_flags (key, enabled) VALUES ('payment_enabled', FALSE);
+
+-- Constraint para tamanhos válidos
+ALTER TABLE items ADD CONSTRAINT chk_clothing_size
+  CHECK (clothing_size IN ('RN', 'P', 'M', 'G', 'GG', '1', '2', '3', '4', '6', '8'));
+
+ALTER TABLE child_measurements ADD CONSTRAINT chk_measurement_size
+  CHECK (clothing_size IN ('RN', 'P', 'M', 'G', 'GG', '1', '2', '3', '4', '6', '8'));
 ```
 
 ---
@@ -346,14 +355,24 @@ service AgentService {
 }
 
 message ChatRequest {
-  string user_id  = 1;
-  string child_id = 2;
-  string message  = 3;
+  string       user_id  = 1;
+  string       child_id = 2;
+  string       message  = 3;
+  ChildContext context  = 4; // contexto montado pelo Elixir antes de chamar o agente
+}
+
+message ChildContext {
+  string              name             = 1;
+  string              birth_date       = 2; // ISO 8601 date
+  string              current_size     = 3;
+  Measurement         last_measurement = 4;
+  repeated Measurement history         = 5;
 }
 
 message ChatChunk {
   string type    = 1; // "text" | "component"
   string content = 2; // texto puro ou JSON serializado { component, props }
+  // stream termina por EOF — sem chunk "done"
 }
 
 message Measurement {
@@ -364,10 +383,11 @@ message Measurement {
 }
 
 message GrowthRequest {
-  string              child_id     = 1;
-  int32               birth_weight = 2;
-  int32               birth_height = 3;
-  repeated Measurement measurements = 4;
+  string              user_id      = 1; // necessário para criar notificação
+  string              child_id     = 2;
+  int32               birth_weight = 3;
+  int32               birth_height = 4;
+  repeated Measurement measurements = 5;
 }
 
 message GrowthPrediction {
@@ -510,7 +530,7 @@ classDiagram
 
     class IChatRepository {
         <<interface>>
-        +sendMessage(childId: string, message: string) AsyncIterable~AgentResponse~
+        +sendMessage(userId: string, childId: string, message: string) AsyncIterable~AgentResponse~
     }
 
     class INotificationRepository {
@@ -544,7 +564,7 @@ classDiagram
     }
 
     class SseChatRepository {
-        +sendMessage(childId, message) AsyncIterable~AgentResponse~
+        +sendMessage(userId, childId, message) AsyncIterable~AgentResponse~
         note: usa fetch + ReadableStream (não EventSource — POST não suporta EventSource)
     }
 
@@ -608,7 +628,7 @@ classDiagram
 
     class SendChatMessage {
         -IChatRepository chat
-        +execute(childId: string, message: string) AsyncIterable~AgentResponse~
+        +execute(userId: string, childId: string, message: string) AsyncIterable~AgentResponse~
     }
 
     class MarkNotificationAsRead {
@@ -804,7 +824,34 @@ stateDiagram-v2
     emit_notification --> [*] : POST /internal/notifications
 ```
 
-### 8.3 Tipos TypeScript — Agente
+### 8.3 Tool Calling Schema — Seleção de Componentes
+
+O nó `format-response` usa tool calling para o LLM escolher qual componente renderizar:
+
+```json
+{
+  "name": "render_component",
+  "description": "Renderiza um componente do SDK no chat do usuário",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "component": {
+        "type": "string",
+        "enum": ["Carousel", "ItemList", "FilterBar", "Card"]
+      },
+      "props": {
+        "type": "object",
+        "description": "Props serializáveis do componente — sem callbacks ou funções"
+      }
+    },
+    "required": ["component", "props"]
+  }
+}
+```
+
+O system prompt inclui o manifesto do SDK com nome, descrição e schema de props de cada componente renderizável.
+
+### 8.4 Tipos TypeScript — Agente
 
 ```ts
 // Entrada do grafo de chat
@@ -825,10 +872,10 @@ interface ChildContext {
 }
 
 // Saída do agente (streaming)
+// Stream encerra por EOF — não há chunk 'done'
 type AgentChunk =
   | { type: 'text'; content: string }
   | { type: 'component'; component: string; props: Record<string, unknown> }
-  | { type: 'done' }
 
 // Entrada do grafo de crescimento
 interface GrowthState {
@@ -864,8 +911,9 @@ interface GrowthPrediction {
 | GET | `/notifications` | JWT | Lista notificações |
 | PATCH | `/notifications/:id/read` | JWT | Marca como lida |
 | POST | `/agent/chat` | JWT | Envia msg → gRPC → SSE |
-| GET | `/sse/notifications` | JWT | Canal SSE de notificações |
-| GET | `/internal/items` | Internal | Busca itens para o agente |
+| GET | `/sse/notifications?token=<jwt>` | JWT (query) | Canal SSE de notificações push |
+| GET | `/api/feature-flags` | JWT | Retorna flags ativas para o frontend |
+| GET | `/internal/items` | Internal | Busca itens para o agente (`?size=&category=&gender=`) |
 | POST | `/internal/notifications` | Internal | Cria notificação proativa |
 
 ### 9.2 Schemas de Request/Response
@@ -880,8 +928,20 @@ Query:    { size?, category?, gender?, condition?, page?, limit? }
 Response: { items: ItemDTO[]; total: number }
 
 // POST /items
+// Limite: máx 5 fotos, 5MB por arquivo, tipos aceitos: image/jpeg, image/png, image/webp
 Request:  multipart/form-data { title, description, category, gender, clothing_size, condition, price_cents, photos[] }
 Response: { item: ItemDTO }
+
+// GET /api/feature-flags
+Response: { flags: { payment_enabled: boolean } }
+// Fonte de verdade: tabela feature_flags no banco — frontend NÃO usa env var diretamente
+
+// GET /internal/items?size=P&category=body&gender=unisex
+Response: { items: ItemDTO[] }
+
+// POST /internal/notifications
+Request:  { user_id, type, title, body, metadata? }
+Response: { notification: NotificationDTO }
 
 // POST /children
 Request:  { name, birth_date, birth_weight_g, birth_height_cm }
@@ -901,7 +961,29 @@ Response: text/event-stream
 
 ---
 
-## 10. Feature Flags
+## 10. Variáveis de Ambiente
+
+| Variável | Serviço | Descrição |
+|----------|---------|-----------|
+| `DATABASE_URL` | api | `postgres://user:pass@postgres:5432/babyclothes` |
+| `GOOGLE_CLIENT_ID` | api | Client ID do Google OAuth |
+| `GOOGLE_CLIENT_SECRET` | api | Client Secret do Google OAuth |
+| `JWT_SECRET` | api | Chave para assinar JWTs internos |
+| `GRPC_AGENT_URL` | api | `agents:50051` |
+| `INTERNAL_API_KEY` | api + agents | Segredo compartilhado para rotas `/internal/*` |
+| `S3_BUCKET` | api | Nome do bucket S3/R2 |
+| `S3_REGION` | api | Região do bucket |
+| `S3_ACCESS_KEY` | api | Access key S3/R2 |
+| `S3_SECRET_KEY` | api | Secret key S3/R2 |
+| `ANTHROPIC_API_KEY` | agents | Chave da API Anthropic (LLM) |
+| `INTERNAL_API_URL` | agents | `http://api:4000` (para HTTP de volta à API) |
+| `PUBLIC_API_URL` | web | URL pública da API Elixir |
+
+**Segurança das rotas internas:** o header `X-Internal-Key` é verificado pelo Elixir nas rotas `/internal/*`. O agente envia esse header em todas as chamadas HTTP à API.
+
+---
+
+## 11. Feature Flags
 
 | Flag | Default | Descrição |
 |------|---------|-----------|
@@ -910,7 +992,7 @@ Response: text/event-stream
 Quando `payment_enabled = false`: tela de detalhe exibe apenas contato do anunciante.
 Quando `payment_enabled = true`: exibe botão de compra, carrinho e integração de pagamento.
 
-Verificado no frontend via `PUBLIC_FEATURE_PAYMENT` env var (SvelteKit), e no backend via tabela `feature_flags`.
+**Fonte de verdade: tabela `feature_flags` no banco.** O frontend busca as flags via `GET /api/feature-flags` ao iniciar a sessão — não usa env vars diretamente para evitar dessincronização.
 
 ---
 
@@ -928,7 +1010,7 @@ State: Svelte 5 runes in presentation/*.svelte.ts — no legacy stores.
 Auth: @auth/sveltekit (Google only). Session checked in +layout.server.ts.
 Chat: POST to send message, SSE to receive stream. ChatRepository in infrastructure/sse/.
 Validation: Zod schemas in domain/*/entities/ — shared client and server.
-Feature flags: PUBLIC_FEATURE_* env vars, checked in presentation layer only.
+Feature flags: fetched from GET /api/feature-flags at session start — backend is source of truth.
 Tests: vitest (unit, use cases + entities), Playwright (e2e).
 ```
 
@@ -950,7 +1032,8 @@ Auth: validate Google id_token (JWKS), issue internal JWT.
 SSE: chunked response via stream.ex — uses Registry + PubSub for push.
 gRPC client: agent_client.ex — calls apps/agents.
 Workers: Oban — growth_check_worker runs daily, calls PredictGrowth for all children.
-Internal routes (/internal/*): no JWT auth, only accessible within docker network.
+Internal routes (/internal/*): verified via X-Internal-Key header (INTERNAL_API_KEY env var). No JWT.
+SSE notifications: token via query string (/sse/notifications?token=...) — EventSource doesn't support headers.
 ```
 
 ### `apps/agents`
@@ -959,6 +1042,10 @@ LangGraph + TypeScript. gRPC server exposing AgentService.
 Two graphs: chat.graph (reactive) and growth.graph (proactive).
 LLM used in: interpret-intent, format-response nodes (tool calling for component selection).
 Component manifest (available SDK components + prop schemas) included in LLM system prompt.
-fetch-items node: HTTP GET to api /internal/items — not direct DB access.
-emit-notification node: HTTP POST to api /internal/notifications.
+LLM selects components via render_component tool call — props must be serializable (no callbacks).
+ChatRequest includes ChildContext (built by Elixir before gRPC call) — agent does not call back for child data.
+fetch-items node: HTTP GET to api /internal/items?size=&category=&gender= — not direct DB access.
+emit-notification node: HTTP POST to api /internal/notifications — sends user_id from GrowthRequest.
+All HTTP calls to /internal/* include X-Internal-Key header.
+Stream ends by EOF — no 'done' chunk.
 ```
