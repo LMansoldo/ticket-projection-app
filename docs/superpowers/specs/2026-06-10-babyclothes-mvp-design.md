@@ -1049,3 +1049,376 @@ emit-notification node: HTTP POST to api /internal/notifications — sends user_
 All HTTP calls to /internal/* include X-Internal-Key header.
 Stream ends by EOF — no 'done' chunk.
 ```
+
+---
+
+## 12. Design System & Mockups
+
+Os mockups de referência estão em:
+- `mockup-sdk-components.html` — todos os componentes do `packages/ui`
+- `mockup-page-components.html` — componentes de página do `apps/web`
+
+**Todo componente deve ser implementado seguindo exatamente os mockups.** Não inventar variações — se o mockup não mostra, o componente não tem.
+
+### 12.1 Tokens CSS
+
+Todos os tokens devem ser definidos em `packages/ui/src/lib/tokens/tokens.css` e consumidos via CSS custom properties. Nenhum valor hardcoded nos componentes.
+
+```css
+:root {
+  /* Surfaces */
+  --color-bg:      #F4F3F0;  /* --of  */
+  --color-bg-2:    #ECEAE6;  /* --of2 */
+  --color-bg-3:    #E2DFD9;  /* --of3 */
+  --color-white:   #FFFFFF;
+  --color-black:   #0A0A0A;  /* --bk  */
+  --color-black-2: #111111;  /* --bk2 */
+  --color-black-3: #1C1C1C;  /* --bk3 */
+
+  /* Brand */
+  --color-pink:       #FF3CAC;  /* --pk  */
+  --color-pink-light: #FF6EC7;  /* --pk2 */
+  --color-pink-soft:  #FFD6EE;  /* --pk3 */
+
+  /* Neutrals */
+  --color-gray:   #888888;  /* --gr  */
+  --color-gray-2: #BCBCBC;  /* --gr2 */
+
+  /* Typography */
+  --font-ui:     'Lato', sans-serif;           /* pesos: 300 400 700 900 */
+  --font-serif:  'Cormorant Garamond', serif;  /* sempre italic          */
+  --font-body:   Verdana, Geneva, sans-serif;
+
+  /* Radius */
+  --radius-sm:   6px;
+  --radius-md:   10px;
+  --radius-lg:   14px;
+  --radius-xl:   18px;
+  --radius-pill: 100px;
+
+  /* Shadows */
+  --shadow-sm:  0 2px 12px rgba(0,0,0,.06);
+  --shadow-md:  0 4px 24px rgba(0,0,0,.10);
+  --shadow-lg:  0 12px 40px rgba(0,0,0,.12);
+  --shadow-pk:  0 4px 16px rgba(255,60,172,.30);
+}
+```
+
+### 12.2 Tipografia
+
+| Papel | Fonte | Peso | Uso |
+|-------|-------|------|-----|
+| Labels, botões, preços | `--font-ui` (Lato) | 700 / 900 | Todo texto de UI |
+| Subtítulos elegantes | `--font-serif` (Cormorant Garamond) | 300–600 italic | Subtítulos, eyebrows, detalhes |
+| Corpo de texto | `--font-body` (Verdana) | 400 | Descrições, mensagens, placeholders |
+
+Letter-spacing dos labels de UI: `.07em`–`.12em` com `text-transform: uppercase`.
+
+### 12.3 SDK — Componentes (`packages/ui`)
+
+#### Card
+
+```
+Tamanhos: sm (148px), md (196px — padrão), lg (240px)
+Imagem: sm 115px altura, md 148px, lg 180px
+Hover: translateY(-4px) + shadow md + border pink tint
+Badge overlay: posição absolute top-left, usa componente Badge
+Preço: Lato 900, cor black ou --color-pink
+Detalhe abaixo do título: Cormorant Garamond italic, --color-gray
+```
+Storybook: `Default`, `Small`, `Large`, `WithBadge`, `PinkPrice`, `Hover`
+
+#### Badge
+
+```
+Tamanhos: sm (.54rem), md (.62rem — padrão), lg (.72rem)
+Variantes de cor: dark (black/white), pk (pink/white), pk-soft (pink bg leve),
+  neutral (off-white), green, amber
+Forma: pill (border-radius: 100px) ou square (border-radius: 6px — padrão)
+```
+Storybook: `AllVariants`, `AllSizes`, `Pill`, `OnCard`
+
+#### Button
+
+```
+Tamanhos: sm, md (padrão), lg
+Variantes: primary (black), pk (pink), secondary (white border), ghost, ghost-pk
+Estados: default, hover (translateY -1px), loading (spinner), disabled (opacity .35)
+Dark canvas: primary-inv (white/black), ghost-inv
+Sempre border-radius: 100px (pill)
+```
+Storybook: `AllVariants`, `AllSizes`, `Loading`, `Disabled`, `DarkCanvas`
+
+#### Input
+
+```
+Base: fundo white, border 1.5px rgba(0,0,0,.12), radius 10px
+Focus: border --color-pink + box-shadow pink 3px
+Estados: default, focus, error (vermelho), success (verde)
+Extras: label acima, hint/error/success abaixo
+Variantes compostas: prefix (texto), suffix (botão inline)
+```
+Storybook: `Default`, `WithLabel`, `WithHint`, `Error`, `Success`, `WithPrefix`, `WithSuffix`
+
+#### FilterBar
+
+```
+Chips em pill (border-radius: 100px)
+Estado off: fundo white, border sutil, texto muted
+Estado on: fundo --color-pink-soft, border --color-pink-light, texto --color-pink
+Estado on-dark: fundo black, texto white
+```
+Storybook: `Default`, `WithActive`, `DarkActive`, `WrappingChips`
+
+#### Avatar
+
+```
+Tamanhos: sm (28px), md (40px), lg (56px), xl (72px)
+Fills: pk (gradient pink→purple), bk (black), of (off-white — para "sem foto")
+Extras: online ring (verde), verified badge (pink tick), stack (overlap -10px)
+```
+Storybook: `AllSizes`, `AllFills`, `WithOnline`, `WithVerified`, `Stack`
+
+#### Spinner
+
+```
+Tamanhos: sm (16px), md (28px), lg (44px)
+Variantes: default (black), pk (pink), inv (white — para dark bg)
+```
+Storybook: `AllSizes`, `Pink`, `Inverted`
+
+#### Toast (Notification)
+
+```
+Barra colorida esquerda (3px) indica tipo
+Ícone circular com fundo tintado + dot colorida
+Tipos: info (blue), success (green), warning (amber), error (red), pk (pink)
+Botão fechar: circle pequeno, bg rgba
+```
+Storybook: `Info`, `Success`, `Warning`, `Error`, `Pink`, `NoClose`
+
+#### ChatInput
+
+```
+Container: vidro (backdrop-filter blur), fundo --color-bg
+Quick chips acima: sugestões rápidas, hover pink, on-state pink-soft
+Textarea: cresce com conteúdo, sem resize
+Botão send: circle black, hover scale(1.06)
+Loading state: border pink-tint + typing dots animados
+```
+Storybook: `Default`, `WithQuickChips`, `Loading`, `Disabled`
+
+#### Carousel
+
+```
+Header: label pink com linha antes + botões nav circulares (← →)
+Track: overflow-x scroll, gap .65rem, scrollbar thin
+Nav buttons: hover → fundo black
+```
+Storybook: `WithCards`, `Empty`, `ManyItems`
+
+#### ItemList
+
+```
+Variante lista: cada item com foto 44px, nome+detalhe, preço, seta pink
+Variante grid: 3 colunas, foto 68px, nome truncado, preço pink
+Hover: lista → translateX(3px) + border pink tint; grid → translateY(-2px)
+```
+Storybook: `ListLayout`, `GridLayout`, `Empty`
+
+#### Modal
+
+```
+Backdrop: rgba(0,0,0,.45), border-radius 14px no container
+Modal: fundo white, radius 18px, shadow lg
+Header: título Lato 900 + botão close circle
+```
+Storybook: `Default`, `WithForm`, `WithActions`
+
+#### DynamicRenderer
+
+Não tem Storybook story própria. Testada via stories dos componentes renderizáveis:
+cada story de `Carousel`, `Card`, `ItemList` deve incluir uma variante `RenderedByAgent`
+que monta o componente a partir de `{ component: 'Carousel', props: {...} }`.
+
+---
+
+### 12.4 Page Components (`apps/web`)
+
+Estes componentes vivem em `apps/web/src/lib/presentation/` e **não fazem parte do SDK** — são específicos da aplicação. Cada um tem story no Storybook do `apps/web` (configuração separada).
+
+#### Topnav
+
+```
+Altura: 64px, fixed, z-index 500
+Fundo: rgba(244,243,240,.82) + backdrop-filter blur(28px) saturate(180%) — "liquid glass"
+Border-bottom: 1px solid rgba(0,0,0,.07) + shadow sutil
+
+Variante Catálogo: logo + busca central (max 300px) + links + botão Anunciar + bell + avatar
+Variante Chat: logo + links + ChildSelector inline (margin-left auto) + botão + bell + avatar
+Variante Unauthenticated: logo + links + ghost "Entrar com Google" + pk "Começar"
+```
+Storybook: `Catalog`, `Chat`, `Unauthenticated`
+
+Props: `session: Session | null`, `activeRoute: string`, `children: Child[]` (para o selector)
+
+#### ChildSelector
+
+```
+Trigger: pill com avatar gradiente + nome (Lato 900) + tamanho atual (Cormorant italic pink)
+Dropdown: lista de crianças, item ativo com fundo pink-soft, check mark pink
+Item Add: borda dashed, ícone "+"
+```
+Storybook: `SingleChild`, `MultipleChildren`, `Open`, `WithActiveChild`
+
+#### NotificationBell + Panel
+
+```
+Bell: círculo 34px, ícone CSS puro, dot pink quando há não lidas
+Panel: 340px, border-radius 16px, shadow lg
+Item unread: fundo rosa leve + barra esquerda pink 3px
+Tipos de ícone: growth (pink), match (blue), sys (gray)
+```
+Storybook: `NoBadge`, `WithBadge`, `PanelEmpty`, `PanelWithItems`, `PanelAllRead`
+
+#### MessageBubble
+
+```
+Agent: fundo white, borda sutil, radius 16px 16px 16px 3px
+User/Me: fundo black, texto white, radius 16px 16px 3px 16px, alinhado à direita
+Seller: mesmo estilo do agent
+Status pill: centralizado, fundo pink-soft
+Date divider: linha dupla com texto uppercase muted
+Typing: 3 dots animados
+```
+Storybook: `AgentMessage`, `UserMessage`, `SellerMessage`, `StatusPill`, `DateDivider`, `Typing`
+
+#### GrowthBar
+
+```
+Eyebrow: Cormorant italic pink com linha antes
+Chips de tamanho: past (opacidade .45), cur (white border/black text), nxt (pink-soft)
+Progress track: 4px, gradient pink→pink-light
+CTAs: fill (black) + outline
+Mini variant: 38px avatar black + nome + track + badge size
+```
+Storybook: `Default`, `Mini`, `FirstSize`, `LastSize`
+
+#### ItemDetail
+
+```
+Imagem: 220px altura, badges (new/like_new/used) absolute top-left
+Fav button: circle glassmorphism top-right
+Eyebrow: Cormorant italic pink
+Preço: Lato 900 1.6rem
+Seller block: fundo off-white, hover off-white-3, seta pink
+Feature flag off: bloco muted "apenas contato" abaixo do seller
+Feature flag on: botões de compra (fora do MVP atual)
+```
+Storybook: `New`, `LikeNew`, `Used`, `ContactOnly`, `WithPayment` (flag=true)
+
+#### AuthScreen
+
+```
+Fundo black + radial gradient pink no topo (opacity .15)
+Logo centralizada, headline Lato 900, subtítulo Cormorant italic
+Botão Google: fundo white, pill, ícone gradiente Google
+Divider: linhas finas rgba branca
+```
+Storybook: `Default`
+
+#### ItemForm
+
+```
+Multi-step com progress bar 2px pink no footer
+Photo upload: drop zone dashed, hover border pink + fundo pink-soft
+Thumbs: 56x56px, último thumb é o botão "+"
+Chips de seleção: off-white → on (black) → pk-on (pink-soft) para diferentes campos
+Input base: fundo off2, focus border pink + box-shadow
+```
+Storybook: `Step1Photos`, `Step2Details`, `Step3Sizes`, `Completed`
+
+---
+
+### 12.5 Regras de Implementação
+
+1. **Tokens first** — nenhum valor de cor, fonte ou radius hardcoded. Sempre `var(--color-*)`.
+2. **Mockup como contrato** — cada pixel do mockup é intencional. Não simplificar estados ou variantes sem aprovação explícita.
+3. **Storybook obrigatório** — todo componente novo deve ter story antes do PR. Story deve cobrir todos os estados visuais listados acima.
+4. **Storybook do SDK** (`packages/ui`): roda em `http://localhost:6006`. Config em `packages/ui/.storybook/`.
+5. **Storybook do web** (`apps/web`): roda em `http://localhost:6007`. Config em `apps/web/.storybook/`. Importa do SDK via workspace.
+6. **Props de story** devem usar dados realistas (nome "Sofia", tamanho "M", preço R$ 35,00 — não "lorem ipsum").
+7. **Variante `RenderedByAgent`** obrigatória nos componentes renderizáveis pelo agente (Card, Carousel, ItemList, FilterBar, Badge, Button) — demonstra o path `DynamicRenderer → ComponentRegistry → Component`.
+8. **Dark canvas** — componentes com variante dark (Button, Spinner) devem ter story com fundo `--color-black-2`.
+9. **Responsive**: componentes do SDK são unidades — não têm breakpoints próprios. O layout responsivo fica nas páginas (`apps/web`).
+10. **Animações**: seguir exatamente os timings do mockup (`transition: .2s`, hover `translateY(-4px)`, drip animation do logo `3s ease-in-out`).
+
+---
+
+### 12.6 Storybook — Estrutura de Arquivos
+
+```
+packages/ui/src/stories/
+├── Button.stories.ts
+├── Card.stories.ts
+├── Badge.stories.ts
+├── Input.stories.ts
+├── FilterBar.stories.ts
+├── Avatar.stories.ts
+├── Spinner.stories.ts
+├── Toast.stories.ts
+├── ChatInput.stories.ts
+├── Carousel.stories.ts
+├── ItemList.stories.ts
+└── Modal.stories.ts
+
+apps/web/src/stories/
+├── Topnav.stories.ts
+├── ChildSelector.stories.ts
+├── NotificationBell.stories.ts
+├── MessageBubble.stories.ts
+├── GrowthBar.stories.ts
+├── ItemDetail.stories.ts
+├── AuthScreen.stories.ts
+└── ItemForm.stories.ts
+```
+
+Cada story file segue o padrão Storybook CSF 3:
+
+```ts
+// packages/ui/src/stories/Card.stories.ts
+import type { Meta, StoryObj } from '@storybook/svelte'
+import Card from '../lib/components/Card/Card.svelte'
+
+const meta: Meta<typeof Card> = {
+  title: 'SDK/Card',
+  component: Card,
+  tags: ['autodocs'],
+}
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Default: Story = {
+  args: {
+    image: 'https://placehold.co/196x148',
+    title: 'Macacão manga longa',
+    detail: 'Tam. M · Feminino · Seminovo',
+    price: 3500, // cents
+  },
+}
+
+export const RenderedByAgent: Story = {
+  name: 'Rendered by Agent (DynamicRenderer)',
+  render: () => ({
+    // monta via registry para demonstrar o path do agente
+    Component: DynamicRenderer,
+    props: {
+      message: {
+        type: 'component',
+        component: 'Card',
+        props: { image: '...', title: 'Macacão manga longa', price: 3500 },
+      },
+    },
+  }),
+}
+```
