@@ -1,0 +1,88 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  /* -- Surfaces ------------------------------ */
+  --color-bg:      #F4F3F0;
+  --color-bg-2:    #ECEAE6;
+  --color-bg-3:    #E2DFD9;
+  --color-white:   #FFFFFF;
+  --color-black:   #0A0A0A;
+  --color-black-2: #111111;
+  --color-black-3: #1C1C1C;
+
+  /* -- Brand --------------------------------- */
+  --color-pink:        #FF3CAC;
+  --color-pink-light:  #FF6EC7;
+  --color-pink-soft:   #FFD6EE;
+
+  /* -- Chart colors -------------------------- */
+  --color-chart-hist:  #1a0a2e;
+  --color-chart-ins:   #2356e8;
+  --color-chart-otim:  #e0257a;
+  --color-chart-mod:   #7c3aed;
+  --color-chart-pess:  #0ea5c9;
+  --color-chart-ap:    #f59e0b;
+
+  /* -- Neutrals ------------------------------ */
+  --color-gray:   #888888;
+  --color-gray-2: #BCBCBC;
+
+  /* -- Semantic ------------------------------ */
+  --color-success: #16A34A;
+  --color-error:   #DC2626;
+  --color-warning: #B45309;
+  --color-info:    #1D4ED8;
+
+  /* -- Typography ---------------------------- */
+  --font-ui:    'Inter', sans-serif;
+  --font-mono:  'DM Mono', monospace;
+
+  /* -- Border radius ------------------------- */
+  --radius-sm:   0.6rem;
+  --radius-md:   1rem;
+  --radius-lg:   1.4rem;
+  --radius-xl:   1.8rem;
+  --radius-pill: 10rem;
+
+  /* -- Shadows ------------------------------- */
+  --shadow-sm: 0 0.2rem 1.2rem rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 0.4rem 2.4rem rgba(0, 0, 0, 0.10);
+  --shadow-lg: 0 1.2rem 4rem rgba(0, 0, 0, 0.12);
+  --shadow-pk: 0 0.4rem 1.6rem rgba(255, 60, 172, 0.30);
+
+  /* -- Transitions --------------------------- */
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.20s ease;
+
+  /* -- Short aliases ------------------------- */
+  --bk:  var(--color-black);
+  --wh:  var(--color-white);
+  --of:  var(--color-bg);
+  --of2: var(--color-bg-2);
+  --of3: var(--color-bg-3);
+  --pk:  var(--color-pink);
+  --pk2: var(--color-pink-light);
+  --pk3: var(--color-pink-soft);
+  --gr:  var(--color-gray);
+  --gr2: var(--color-gray-2);
+  --ld:  var(--font-ui);
+  --vd:  var(--font-ui);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 62.5%; /* 10px = 1rem */
+}
+
+body {
+  font-family: var(--font-ui);
+  background: var(--color-bg);
+  color: var(--color-black);
+  min-height: 100vh;
+  font-size: 1.4rem;
+}
