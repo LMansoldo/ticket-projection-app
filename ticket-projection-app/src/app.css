@@ -7,21 +7,20 @@
   --color-bg-3:    #E2DFD9;
   --color-white:   #FFFFFF;
   --color-black:   #0A0A0A;
-  --color-black-2: #111111;
-  --color-black-3: #1C1C1C;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #F0EFEB;
 
   /* -- Brand --------------------------------- */
-  --color-pink:        #FF3CAC;
-  --color-pink-light:  #FF6EC7;
+  --color-pink:        #d91a7a;
+  --color-pink-light:  #ff4d9e;
   --color-pink-soft:   #FFD6EE;
 
   /* -- Chart colors -------------------------- */
-  --color-chart-hist:  #1a0a2e;
-  --color-chart-ins:   #2356e8;
-  --color-chart-otim:  #e0257a;
+  --color-chart-dados: #1a73e8;
+  --color-chart-otim:  #d91a7a;
   --color-chart-mod:   #7c3aed;
   --color-chart-pess:  #0ea5c9;
-  --color-chart-ap:    #f59e0b;
+  --color-chart-ap:    #d97706;
 
   /* -- Neutrals ------------------------------ */
   --color-gray:   #888888;

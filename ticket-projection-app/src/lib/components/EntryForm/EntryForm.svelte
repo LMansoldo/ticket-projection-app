@@ -75,7 +75,7 @@
 
 <style>
   .entry-form {
-    background: var(--color-black-2);
+    background: var(--color-surface);
     border-radius: var(--radius-md);
     padding: 2rem;
     box-shadow: var(--shadow-sm);
@@ -102,10 +102,10 @@
     font-family: var(--font-mono);
     font-size: 1.4rem;
     padding: 0.8rem 1.2rem;
-    background: var(--color-black-3);
-    border: 1px solid transparent;
+    background: var(--color-surface-2);
+    border: 1px solid var(--color-bg-3);
     border-radius: var(--radius-sm);
-    color: var(--color-white);
+    color: var(--color-black);
     outline: none;
     transition: border-color var(--transition-fast);
   }
@@ -131,10 +131,6 @@
   }
   .btn:hover:not(:disabled) {
     background: var(--color-pink-light);
-  }
-  .btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
   }
   .error {
     font-family: var(--font-ui);

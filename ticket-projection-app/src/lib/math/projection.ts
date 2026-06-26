@@ -1,8 +1,8 @@
 import type { AppState } from '$lib/types'
 import { parseISO, toISO, addDays, diffDays, sum } from '$lib/math/dates'
 
-const DIAS_VG_FASE = 45
-const N_TEND = 20
+const DIAS_VG_FASE = 45  // venda geral começa 45 dias antes do evento
+const N_TEND = 20        // janela para calcular tendência
 
 export function tendencia(state: AppState): number {
   const all = [...state.hist]
@@ -10,6 +10,25 @@ export function tendencia(state: AppState): number {
     .sort((a, b) => parseISO(a.date).getTime() - parseISO(b.date).getTime())
     .forEach((e) => all.push(e.q))
   return sum(all.slice(-N_TEND)) / N_TEND
+}
+
+/** Retorna a média de venda geral nos primeiros X dias de VG do ano passado */
+function mediaInicioVG(state: AppState, nDias = 10): number {
+  return sum(state.apVG.slice(0, nDias)) / nDias
+}
+
+function buildApCum(state: AppState): Record<number, number> {
+  const apCum: Record<number, number> = {}
+  let acc = 0
+  for (let i = 0; i < state.apVG.length; i++) {
+    acc += state.apVG[i]
+    apCum[state.apVG.length - i] = acc
+  }
+  for (let i = 0; i < state.apEv.length; i++) {
+    acc += state.apEv[i]
+    apCum[-i] = acc
+  }
+  return apCum
 }
 
 export function calcMult(state: AppState): number {
@@ -27,7 +46,17 @@ export function calcMult(state: AppState): number {
   }
   const diasToEvent = diffDays(anchorDate, evDate)
   const diasPVRest = Math.max(0, diasToEvent - DIAS_VG_FASE)
-  return (totalAtual + media * diasPVRest) / state.apPre
+
+  // projeta os dias de pré-venda restantes com crescimento linear
+  const mediaInicio = mediaInicioVG(state)
+  let projRestante = 0
+  for (let i = 1; i <= diasPVRest; i++) {
+    const frac = i / (diasPVRest + 1)
+    const taxa = media + (mediaInicio - media) * Math.min(frac, 1)
+    projRestante += taxa
+  }
+
+  return (totalAtual + projRestante) / state.apPre
 }
 
 export function buildAPcurve(
@@ -36,6 +65,7 @@ export function buildAPcurve(
   evDate: Date,
   state: AppState
 ): Record<string, number> {
+  const apCum = buildApCum(state)
   const result: Record<string, number> = {}
   let acc = state.apPre
   for (let i = 0; i < state.apVG.length; i++) {
@@ -65,25 +95,32 @@ export function buildProj(
   evDate: Date,
   state: AppState
 ): Record<string, number> {
-  const apCum: Record<number, number> = {}
-  let acc = 0
-  for (let i = 0; i < state.apVG.length; i++) {
-    acc += state.apVG[i]
-    apCum[state.apVG.length - i] = acc
-  }
-  for (let i = 0; i < state.apEv.length; i++) {
-    acc += state.apEv[i]
-    apCum[-i] = acc
-  }
+  const apCum = buildApCum(state)
+  const media = tendencia(state)
+  const mediaInicio = mediaInicioVG(state)
   const diasAnchorToEvent = diffDays(anchorDate, evDate)
-  const apAtAnchor = diasAnchorToEvent > DIAS_VG_FASE ? 0 : apCum[diasAnchorToEvent] ?? 0
   const res: Record<string, number> = { [toISO(anchorDate)]: anchorY }
   const totalDays = diasAnchorToEvent + state.apEv.length
+
   for (let n = 1; n <= totalDays; n++) {
     const d = addDays(anchorDate, n)
     const dbe = diffDays(d, evDate)
-    if (apCum[dbe] === undefined) continue
-    res[toISO(d)] = anchorY + (apCum[dbe] - apAtAnchor) * mult
+    if (apCum[dbe] !== undefined) {
+      // período de venda geral / evento: incremental baseado no dia anterior
+      const prevDbe = diffDays(addDays(anchorDate, n - 1), evDate)
+      const prevAp = apCum[prevDbe] ?? (prevDbe > DIAS_VG_FASE ? 0 : apCum[DIAS_VG_FASE] ?? 0)
+      const curAp = apCum[dbe]
+      const prevDay = toISO(addDays(anchorDate, n - 1))
+      const prevVal = res[prevDay] ?? anchorY
+      res[toISO(d)] = prevVal + (curAp - prevAp) * mult
+    } else {
+      // pré-venda: projeta com crescimento linear até a VG
+      const frac = n / (Math.max(1, diasAnchorToEvent - DIAS_VG_FASE))
+      const taxaDia = media + (mediaInicio - media) * Math.min(frac, 1)
+      const prevDay = toISO(addDays(anchorDate, n - 1))
+      const prevVal = res[prevDay] ?? anchorY
+      res[toISO(d)] = prevVal + taxaDia * mult
+    }
   }
   return res
 }

@@ -38,7 +38,7 @@
     gap: 1.6rem;
   }
   .kpi-card {
-    background: var(--color-black-2);
+    background: var(--color-surface);
     border-radius: var(--radius-md);
     padding: 1.6rem 2rem;
     display: flex;
@@ -58,5 +58,5 @@
     font-size: 2.4rem;
     font-weight: 500;
     color: var(--color-pink);
-  }
+}
 </style>

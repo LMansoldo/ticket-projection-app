@@ -25,30 +25,37 @@
     return labels
   }
 
-  function buildHistData(s: AppState, labels: string[]): (number | null)[] {
+  function buildRealData(s: AppState, labels: string[], histStart: Date): (number | null)[] {
+    // Acumula hist (pré-venda 2026) + entries
     const data: (number | null)[] = new Array(labels.length).fill(null)
-    let running = 0
-    for (let i = 0; i < s.hist.length && i < labels.length; i++) {
-      running += s.hist[i]
-      data[i] = running
-    }
-    return data
-  }
+    const histEndIdx = Math.round((parseISO(s.histLastISO).getTime() - histStart.getTime()) / 86400000)
+    let lastRealIdx = -1
 
-  function buildInsData(s: AppState, labels: string[], histStart: Date): (number | null)[] {
-    const data: (number | null)[] = new Array(labels.length).fill(null)
-    let acc = s.totalBase
-    for (const entry of s.entries) {
+    // Acumula hist
+    let acc = 0
+    for (let i = 0; i < s.hist.length && i <= histEndIdx && i < labels.length; i++) {
+      acc += s.hist[i]
+      data[i] = acc
+      lastRealIdx = i
+    }
+
+    // Acumula entries sobre o hist
+    const sorted = [...s.entries].sort(
+      (a, b) => parseISO(a.date).getTime() - parseISO(b.date).getTime()
+    )
+    for (const entry of sorted) {
       const entryDate = parseISO(entry.date)
       const idx = Math.round((entryDate.getTime() - histStart.getTime()) / 86400000)
       if (idx >= 0 && idx < labels.length) {
         acc += entry.q
         data[idx] = acc
+        if (idx > lastRealIdx) lastRealIdx = idx
       }
     }
-    // forward-fill
+
+    // Forward-fill gaps entre hist e entries, mas para no último dado real
     let lastVal: number | null = null
-    for (let i = 0; i < data.length; i++) {
+    for (let i = 0; i <= lastRealIdx && i < data.length; i++) {
       if (data[i] !== null) lastVal = data[i]
       else if (lastVal !== null) data[i] = lastVal
     }
@@ -81,8 +88,7 @@
 
     const labels = buildLabels(s)
     const histStart = parseISO(s.histStartISO)
-    const histData = buildHistData(s, labels)
-    const insData = buildInsData(s, labels, histStart)
+    const realData = buildRealData(s, labels, histStart)
     const apData = mapProj(proj.apCurve, labels, histStart)
     const otimData = mapProj(proj.otimista, labels, histStart)
     const modData = mapProj(proj.moderada, labels, histStart)
@@ -96,18 +102,10 @@
         labels,
         datasets: [
           {
-            label: 'Histórico',
-            data: histData,
-            borderColor: cssVar('--color-chart-hist'),
-            backgroundColor: cssVar('--color-chart-hist'),
-            pointRadius: 0,
-            borderWidth: 2,
-          },
-          {
-            label: 'Inseridos',
-            data: insData,
-            borderColor: cssVar('--color-chart-ins'),
-            backgroundColor: cssVar('--color-chart-ins'),
+            label: 'Dados',
+            data: realData,
+            borderColor: cssVar('--color-chart-dados'),
+            backgroundColor: cssVar('--color-chart-dados'),
             pointRadius: 3,
             borderWidth: 2,
           },
@@ -161,7 +159,7 @@
             labels: { color: cssVar('--color-gray'), font: { family: cssVar('--font-mono'), size: 11 } },
           },
           tooltip: {
-            backgroundColor: cssVar('--color-black-2'),
+            backgroundColor: cssVar('--color-surface'),
             titleFont: { family: cssVar('--font-mono'), size: 12 },
             bodyFont: { family: cssVar('--font-mono'), size: 12 },
             padding: 12,
@@ -201,7 +199,7 @@
 
 <style>
   .chart-wrapper {
-    background: var(--color-black-2);
+    background: var(--color-surface);
     border-radius: var(--radius-md);
     padding: 2rem;
     box-shadow: var(--shadow-sm);

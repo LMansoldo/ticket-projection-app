@@ -60,7 +60,7 @@
 
 <style>
   .entry-list {
-    background: var(--color-black-2);
+    background: var(--color-surface);
     border-radius: var(--radius-md);
     padding: 2rem;
     box-shadow: var(--shadow-sm);
@@ -69,7 +69,7 @@
     font-family: var(--font-ui);
     font-size: 1.4rem;
     font-weight: 600;
-    color: var(--color-white);
+    color: var(--color-black);
     margin-bottom: 1.2rem;
   }
   .empty {
@@ -91,7 +91,7 @@
     align-items: center;
     gap: 1.2rem;
     padding: 0.8rem 1.2rem;
-    background: var(--color-black-3);
+    background: var(--color-surface-2);
     border-radius: var(--radius-sm);
     transition: background var(--transition-fast);
   }
@@ -108,7 +108,7 @@
     font-family: var(--font-mono);
     font-size: 1.4rem;
     font-weight: 500;
-    color: var(--color-white);
+    color: var(--color-black);
   }
   .delete-btn {
     font-family: var(--font-ui);
@@ -139,4 +139,5 @@
     color: var(--color-error);
     margin-top: 1rem;
   }
+
 </style>

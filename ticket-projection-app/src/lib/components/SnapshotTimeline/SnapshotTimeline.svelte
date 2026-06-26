@@ -114,7 +114,7 @@
 
 <style>
   .snapshot-timeline {
-    background: var(--color-black-2);
+    background: var(--color-surface);
     border-radius: var(--radius-md);
     padding: 2rem;
     box-shadow: var(--shadow-sm);
@@ -129,7 +129,7 @@
     font-family: var(--font-ui);
     font-size: 1.4rem;
     font-weight: 600;
-    color: var(--color-white);
+    color: var(--color-black);
   }
   .save-btn {
     font-family: var(--font-ui);
@@ -167,8 +167,8 @@
     font-family: var(--font-mono);
     font-size: 1.2rem;
     padding: 0.4rem 1rem;
-    background: var(--color-black-3);
-    border: 1px solid transparent;
+    background: var(--color-surface-2);
+    border: 1px solid var(--color-bg-3);
     border-radius: var(--radius-pill);
     color: var(--color-gray);
     cursor: pointer;
@@ -188,7 +188,7 @@
   }
   .detail {
     margin-top: 1.6rem;
-    background: var(--color-black-3);
+    background: var(--color-surface-2);
     border-radius: var(--radius-sm);
     padding: 1.2rem 1.6rem;
     display: flex;
@@ -209,7 +209,7 @@
     font-family: var(--font-mono);
     font-size: 1.4rem;
     font-weight: 500;
-    color: var(--color-white);
+    color: var(--color-black);
   }
   .error {
     font-family: var(--font-ui);
